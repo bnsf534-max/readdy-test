@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Access Gateway - Key Verification</title>
+    <meta name="description" content="Access Gateway key verification: enter an access key, confirm it, or complete free-key verification to unlock time-limited access." />
+    <meta name="keywords" content="access gateway, key verification, access key, free key, gateway portal" />
+    <link rel="canonical" href="https://nmc-pass.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Access Gateway - Key Verification" />
+    <meta property="og:description" content="Enter your access key below or complete verification to receive a key." />
+    <meta property="og:url" content="https://nmc-pass.vercel.app/" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.5.0/remixicon.min.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+2. src/main.tsx — the starting point of the app
+import { StrictMode } from 'react'
+import './i18n'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.tsx'
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+3. src/App.tsx — wraps the whole site
+import { BrowserRouter } from "react-router-dom";
+import { AppRoutes } from "./router";
+import { I18nextProvider } from "react-i18next";
+import i18n from "./i18n";
+function App() {
+  return (
+    <I18nextProvider i18n={i18n}>
+      <BrowserRouter basename={__BASE_PATH__}>
+        <AppRoutes />
+      </BrowserRouter>
+    </I18nextProvider>
+  );
+}
+export default App;
+4. src/router/config.tsx — which address shows which page
+import type { RouteObject } from "react-router-dom";
+import NotFound from "@/pages/NotFound";
+import AccessGatewayPage from "@/pages/access-gateway/page";
+import GatewayAdminPage from "@/pages/access-gateway/admin/page";
+const routes: RouteObject[] = [
+  { path: "/", element: <AccessGatewayPage /> },
+  { path: "/admin", element: <GatewayAdminPage /> },
+  { path: "*", element: <NotFound /> },
+];
+export default routes;
+5. src/router/index.ts — page navigation helper
+import { useNavigate, type NavigateFunction } from "react-router-dom";
+import { useRoutes } from "react-router-dom";
+import { useEffect } from "react";
+import routes from "./config";
+let navigateResolver: (navigate: ReturnType<typeof useNavigate>) => void;
+declare global {
+  interface Window {
+    REACT_APP_NAVIGATE: ReturnType<typeof useNavigate>;
+  }
+}
+export const navigatePromise = new Promise<NavigateFunction>((resolve) => {
+  navigateResolver = resolve;
+});
+export function AppRoutes() {
+  const element = useRoutes(routes);
+  const navigate = useNavigate();
+  useEffect(() => {
+    window.REACT_APP_NAVIGATE = navigate;
+    navigateResolver(window.REACT_APP_NAVIGATE);
+  });
+  return element;
+}
+6. src/index.css — global styles (currently just the three Tailwind layers)
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+7. package.json — the libraries it needs
+The important dependencies are react 19, react-dom 19, react-router-dom 7, i18next + react-i18next, @supabase/supabase-js, recharts and lucide-react; the dev side has vite, typescript, tailwindcss 3.4, postcss and autoprefixer.
+
+8. tailwind.config.ts — theme tokens (colors, fonts, rounding)
+const rgb = (name: string) => `rgb(var(--f-${name}) / <alpha-value>)`;
+export default {
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        background: rgb("bg"), foreground: rgb("fg"), card: rgb("card"),
+        muted: rgb("muted"), "muted-foreground": rgb("muted-fg"),
+        border: rgb("border"), primary: rgb("primary"),
+        "primary-foreground": rgb("primary-fg"), "brand-deep": rgb("deep"),
+      },
+      fontFamily: {
+        display: ["var(--f-font-display)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["var(--f-font-body)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans", "sans-serif"],
+      },
+      borderRadius: { card: "var(--f-radius)", btn: "var(--f-radius-btn)", field: "min(var(--f-radius-btn), 12px)" },
+      boxShadow: { card: "var(--f-shadow)", lift: "var(--f-shadow-lift)" },
+    },
+  },
+  plugins: [],
+};
+The rest of the project — where each feature actually lives:
+
+src/pages/access-gateway/page.tsx — the gateway screen you see at /
+src/pages/access-gateway/components/ — GatewayCard.tsx (key box, Confirm Key, Free Key), ProviderModal.tsx (choose provider + Discord), ServerStatus.tsx, LocalServerToggle.tsx
+src/pages/access-gateway/gateway.css — the glow and card styling
+src/pages/access-gateway/store.ts — saving/reading keys and settings in the browser
+src/pages/access-gateway/format-key.ts — turns typing into XXXX-XXXX-XXXX
+src/mocks/gateway.ts — the starting keys, providers and settings
+src/pages/access-gateway/admin/page.tsx + admin/components/ — the PIN-protected dashboard (/admin, PIN 117511)
+If you want the full contents of any of those (for example the admin dashboard, or the whole gateway card), say which and I’ll print them here — or grab everything at once as a package from the Code tab.
+
+Can give direct download file
+
+
+Developer Bot
+Here’s the complete project, file by file, in the order you’d want to create them. Paths are shown above each block — create the folder structure exactly as written.
+
+A. Setup files
+package.json
+{
+  "name": "react",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "type-check": "tsc --noEmit --project tsconfig.app.json"
+  },
+  "dependencies": {
+    "i18next": "^25.3.2",
+    "react": "^19.1.2",
+    "react-dom": "^19.1.2",
+    "react-i18next": "^15.6.0",
+    "react-router-dom": "^7.6.3",
+    "i18next-browser-languagedetector": "^8.2.0",
+    "firebase": "12.0.0",
+    "@supabase/supabase-js": "2.57.4",
+    "@stripe/react-stripe-js": "4.0.2",
+    "recharts": "3.2.0",
+    "lucide-react": "^0.469.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.30.1",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.0.1",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.30.1",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.3.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.35.1",
+    "vite": "^8.0.1",
+    "unplugin-auto-import": "^19.3.0",
+    "source-map": "^0.7.6",
+    "jiti": "^2.6.1"
+  }
+}
+index.html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Access Gateway - Key Verification</title>
+    <meta name="description" content="Access Gateway key verification: enter an access key, confirm it, or complete free-key verification to unlock time-limited access." />
+    <meta name="keywords" content="access gateway, key verification, access key, free key, gateway portal" />
+    <link rel="canonical" href="https://nmc-pass.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Access Gateway - Key Verification" />
+    <meta property="og:description" content="Enter your access key below or complete verification to receive a key." />
+    <meta property="og:url" content="https://nmc-pass.vercel.app/" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.5.0/remixicon.min.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+vite.config.ts
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { resolve } from "node:path";
+import AutoImport from "unplugin-auto-import/vite";
+const base = process.env.BASE_PATH || "/";
+const isPreview = process.env.IS_PREVIEW ? true : false;
+export default defineConfig({
+  define: {
+    __BASE_PATH__: JSON.stringify(base),
+    __IS_PREVIEW__: JSON.stringify(isPreview),
+    __READDY_PROJECT_ID__: JSON.stringify(process.env.PROJECT_ID || ""),
+    __READDY_VERSION_ID__: JSON.stringify(process.env.VERSION_ID || ""),
+    __READDY_AI_DOMAIN__: JSON.stringify(process.env.READDY_AI_DOMAIN || ""),
+  },
+  plugins: [
+    react(),
+    AutoImport({
+      imports: [
+        {
+          react: [
+            ["default", "React"],
+            "useState", "useEffect", "useContext", "useReducer", "useCallback", "useMemo",
+            "useRef", "useImperativeHandle", "useLayoutEffect", "useDebugValue",
+            "useDeferredValue", "useId", "useInsertionEffect", "useSyncExternalStore",
+            "useTransition", "startTransition", "lazy", "memo", "forwardRef",
+            "createContext", "createElement", "cloneElement", "isValidElement",
+          ],
+        },
+        {
+          "react-router-dom": [
+            "useNavigate", "useLocation", "useParams", "useSearchParams",
+            "Link", "NavLink", "Navigate", "Outlet",
+          ],
+        },
+        { "react-i18next": ["useTranslation", "Trans"] },
+      ],
+      dts: true,
+    }),
+  ],
+  base,
+  build: {
+    sourcemap: true,
+    outDir: 'out',
+  },
+  resolve: {
+    alias: {
+      "@": resolve(__dirname, "./src"),
+    },
+  },
+  server: {
+    port: 3000,
+    host: "0.0.0.0",
+  },
+});
+tsconfig.json
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+tsconfig.app.json
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": false,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "strictFunctionTypes": false,
+    "strictBindCallApply": false,
+    "strictPropertyInitialization": false,
+    "noImplicitThis": false,
+    "useUnknownInCatchVariables": false,
+    "alwaysStrict": false,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": false,
+    "noUncheckedSideEffectImports": false,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "vite-env.d.ts"]
+}
+tsconfig.node.json
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["vite.config.ts"]
+}
+postcss.config.ts
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  }
+}
+tailwind.config.ts
+/** @type {import('tailwindcss').Config} */
+const rgb = (name: string) => `rgb(var(--f-${name}) / <alpha-value>)`;
+export default {
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        background: rgb("bg"),
+        foreground: rgb("fg"),
+        card: rgb("card"),
+        muted: rgb("muted"),
+        "muted-foreground": rgb("muted-fg"),
+        border: rgb("border"),
+        primary: rgb("primary"),
+        "primary-foreground": rgb("primary-fg"),
+        "brand-deep": rgb("deep"),
+      },
+      fontFamily: {
+        display: ["var(--f-font-display)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["var(--f-font-body)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans", "sans-serif"],
+      },
+      borderRadius: {
+        card: "var(--f-radius)",
+        btn: "var(--f-radius-btn)",
+        field: "min(var(--f-radius-btn), 12px)",
+      },
+      boxShadow: {
+        card: "var(--f-shadow)",
+        lift: "var(--f-shadow-lift)",
+      },
+    },
+  },
+  plugins: [],
+};
+vite-env.d.ts
+/// <reference types="vite/client" />
+declare const __BASE_PATH__: string;
+declare const __IS_PREVIEW__: boolean;
+declare const __READDY_PROJECT_ID__: string;
+declare const __READDY_VERSION_ID__: string;
+declare const __READDY_AI_DOMAIN__: string;
+B. App shell
+src/main.tsx
+import { StrictMode } from 'react'
+import './i18n'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.tsx'
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+src/App.tsx
+import { BrowserRouter } from "react-router-dom";
+import { AppRoutes } from "./router";
+import { I18nextProvider } from "react-i18next";
+import i18n from "./i18n";
+function App() {
+  return (
+    <I18nextProvider i18n={i18n}>
+      <BrowserRouter basename={__BASE_PATH__}>
+        <AppRoutes />
+      </BrowserRouter>
+    </I18nextProvider>
+  );
+}
+export default App;
+src/index.css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+src/router/index.ts
+import { useNavigate, type NavigateFunction } from "react-router-dom";
+import { useRoutes } from "react-router-dom";
+import { useEffect } from "react";
+import routes from "./config";
+let navigateResolver: (navigate: ReturnType<typeof useNavigate>) => void;
+declare global {
+  interface Window {
+    REACT_APP_NAVIGATE: ReturnType<typeof useNavigate>;
+  }
+}
+export const navigatePromise = new Promise<NavigateFunction>((resolve) => {
+  navigateResolver = resolve;
+});
+export function AppRoutes() {
+  const element = useRoutes(routes);
+  const navigate = useNavigate();
+  useEffect(() => {
+    window.REACT_APP_NAVIGATE = navigate;
+    navigateResolver(window.REACT_APP_NAVIGATE);
+  });
+  return element;
+}
+src/router/config.tsx
+import type { RouteObject } from "react-router-dom";
+import NotFound from "@/pages/NotFound";
+import AccessGatewayPage from "@/pages/access-gateway/page";
+import GatewayAdminPage from "@/pages/access-gateway/admin/page";
+const routes: RouteObject[] = [
+  {
+    path: "/",
+    element: <AccessGatewayPage />,
+  },
+  {
+    path: "/admin",
+    element: <GatewayAdminPage />,
+  },
+  {
+    path: "*",
+    element: <NotFound />,
+Move the keys and settings to Readdy Backend or SaaS Supabase so the key list is shared across devices instead of stored per browser
+Add an admin activity log that records which key was created, disabled or deleted and when
+Turn the empty i18n folder into real language files so the gateway can switch between English and another language
+
+
+Select
